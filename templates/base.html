@@ -1,0 +1,109 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VG STOCK | {% block title %}{% endblock %}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v={% now 'U' %}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>VG <span>Stock</span></h2>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="{% url 'home' %}" class="nav-item {% if request.resolver_match.url_name == 'home' %}active{% endif %}">
+                    <span>📊</span> Market Overview
+                </a>
+                <a href="{% url 'predict' %}" class="nav-item {% if request.resolver_match.url_name == 'predict' %}active{% endif %}">
+                    <span>📈</span> Predictions
+                </a>
+                <a href="{% url 'technical' %}" class="nav-item {% if request.resolver_match.url_name == 'technical' %}active{% endif %}">
+                    <span>📉</span> Technicals
+                </a>
+                <a href="{% url 'portfolio' %}" class="nav-item {% if request.resolver_match.url_name == 'portfolio' %}active{% endif %}">
+                    <span>💼</span> Portfolio
+                </a>
+                <a href="{% url 'news' %}" class="nav-item {% if request.resolver_match.url_name == 'news' %}active{% endif %}">
+                    <span>📰</span> News & NLP
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <header class="topbar">
+                <div class="market-status">
+                    <div class="status-badge">
+                        <span id="marketTime">--:--:--</span>
+                    </div>
+                    <div class="status-badge">
+                        <span class="status-dot" id="marketDot"></span>
+                        <span id="marketStatus">MARKET CLOSED</span>
+                    </div>
+                </div>
+
+                <div class="user-area">
+                    {% if user.is_authenticated %}
+                    <div class="user-info">
+                        <div class="avatar">{{ user.username.0|upper }}</div>
+                        <span style="font-weight: 600;">{{ user.username }}</span>
+                        <a href="{% url 'logout' %}" class="logout-btn">Logout</a>
+                    </div>
+                    {% else %}
+                    <a href="{% url 'login' %}" class="nav-item">Login</a>
+                    {% endif %}
+                </div>
+            </header>
+
+            <div class="content-wrapper">
+                {% block content %}{% endblock %}
+            </div>
+
+            <!-- Fixed News Ticker -->
+            <div class="news-ticker-fixed">
+                <div class="ticker-label">BREAKING NEWS</div>
+                <div class="ticker-content">
+                    <div class="ticker-text">
+                        • NIFTY 50 holds above 24,000 levels despite global volatility • US Tech giants report record earnings for Q1 • RBI maintains repo rate at 6.5%, focus on inflation control • Crypto markets show renewed strength as Bitcoin stabilizes • Global semiconductor supply chain continues to improve • Major central banks hint at potential rate cuts in second half of the year.
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        function updateClock() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('en-US', { hour12: true });
+            document.getElementById('marketTime').textContent = timeStr;
+            
+            // Simulation: Open 9:15 AM to 3:30 PM
+            const hours = now.getHours();
+            const mins = now.getMinutes();
+            const day = now.getDay();
+            const isMarketOpen = (day >= 1 && day <= 5) && (hours >= 9 && (hours < 15 || (hours === 15 && mins <= 30)));
+            
+            const dot = document.getElementById('marketDot');
+            const status = document.getElementById('marketStatus');
+            
+            if (isMarketOpen) {
+                dot.style.background = '#10b981';
+                status.textContent = 'MARKET OPEN';
+                status.style.color = '#10b981';
+            } else {
+                dot.style.background = '#ef4444';
+                status.textContent = 'MARKET CLOSED';
+                status.style.color = '#ef4444';
+            }
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+    </script>
+</body>
+</html>

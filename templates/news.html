@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+{% block title %}News & Sentiment Engine{% endblock %}
+{% block content %}
+<style>
+    .news-card {
+        padding: 20px;
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.02);
+        transition: all 0.3s ease;
+        cursor: pointer;
+        position: relative;
+        overflow: hidden;
+    }
+    .news-card:hover {
+        background: rgba(255, 255, 255, 0.05) !important;
+        transform: translateY(-3px);
+        border-color: var(--accent-blue) !important;
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+    }
+    .news-card:hover h4 {
+        color: var(--accent-blue) !important;
+    }
+</style>
+
+<div class="dashboard-grid">
+    <!-- News Feed -->
+    <div class="card col-span-8">
+        <div class="card-header">
+            <h3 class="card-title">Live Financial News & Sentiment Analysis</h3>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 20px;">
+            {% for item in news_data %}
+            <a href="{{ item.link }}" target="_blank" style="text-decoration: none; color: inherit; display: block;">
+                <div class="news-card">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 12px;">
+                        <span style="font-size: 12px; color: var(--text-muted); font-weight: 500;">{{ item.publisher }}</span>
+                        <span class="trend-badge {% if item.sentiment > 0 %}up{% else %}down{% endif %}" style="padding: 4px 10px; border-radius: 6px; font-weight: 700;">
+                            SENTIMENT: {% if item.sentiment > 0 %}+{% endif %}{{ item.sentiment }}
+                        </span>
+                    </div>
+                    <h4 style="font-size: 18px; line-height: 1.5; margin-bottom: 12px; color: var(--text-main); font-weight: 600; transition: color 0.2s;">
+                        {{ item.title }}
+                    </h4>
+                    <div style="display: flex; align-items: center; justify-content: space-between;">
+                        <div style="padding: 4px 10px; background: rgba(59, 130, 246, 0.1); color: var(--accent-blue); border-radius: 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">Market News</div>
+                        <div style="display: flex; align-items: center; gap: 6px; color: var(--accent-blue); font-size: 13px; font-weight: 600;">
+                            <span>Source Page</span>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                        </div>
+                    </div>
+                </div>
+            </a>
+            {% empty %}
+            <div style="padding: 40px; text-align:center; color: var(--text-muted); font-size: 14px;">No live news available right now.</div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Psychology Gauge -->
+    <div class="card col-span-4">
+        <div class="card-header">
+            <h3 class="card-title">Market Psychology Gauge</h3>
+        </div>
+        <div style="position: relative; height: 220px; display: flex; align-items: center; justify-content: center; margin-top: 10px;">
+            <canvas id="sentimentGauge"></canvas>
+            <div style="position: absolute; top: 60%; left: 50%; transform: translate(-50%, -50%); text-align: center;">
+                <div style="font-size: 36px; font-weight: 800; color: var(--accent-green);" id="gaugeValue">72</div>
+                <div style="font-size: 14px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px;" id="gaugeLabel">Optimistic</div>
+            </div>
+        </div>
+        <div style="padding: 20px 0; border-top: 1px solid var(--border-color); margin-top: 20px;">
+            <p style="color: var(--text-muted); font-size: 13px; line-height: 1.6; text-align: center;">
+                Total articles analyzed: <strong style="color: var(--accent-blue);">{{ news_data|length }}</strong>
+            </p>
+        </div>
+        
+        <div style="margin-top: 10px;">
+            <h4 style="font-size: 12px; color: var(--text-muted); margin-bottom: 16px; text-transform: uppercase; font-weight: 700; letter-spacing: 1px;">Top Trending Keywords</h4>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                <span style="padding: 6px 12px; background: #111827; border: 1px solid var(--border-color); border-radius: 20px; font-size: 12px; font-weight: 500;">AI Regulations</span>
+                <span style="padding: 6px 12px; background: rgba(16, 185, 129, 0.1); color: var(--accent-green); border: 1px solid rgba(16,185,129,0.2); border-radius: 20px; font-size: 12px; font-weight: 600;">Rate Cuts</span>
+                <span style="padding: 6px 12px; background: rgba(59, 130, 246, 0.1); color: var(--accent-blue); border: 1px solid rgba(59,130,246,0.2); border-radius: 20px; font-size: 12px; font-weight: 600;">Tech Earnings</span>
+                <span style="padding: 6px 12px; background: rgba(239, 68, 68, 0.1); color: var(--accent-red); border: 1px solid rgba(239,68,68,0.2); border-radius: 20px; font-size: 12px; font-weight: 600;">Inflation</span>
+                <span style="padding: 6px 12px; background: #111827; border: 1px solid var(--border-color); border-radius: 20px; font-size: 12px; font-weight: 500;">Mergers</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const ctx = document.getElementById('sentimentGauge').getContext('2d');
+        new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                datasets: [{
+                    data: [72, 28],
+                    backgroundColor: ['#10b981', '#111827'],
+                    borderWidth: 0,
+                    circumference: 180,
+                    rotation: 270,
+                    borderRadius: 10,
+                    cutout: '85%'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false }, tooltip: { enabled: false } }
+            }
+        });
+    });
+</script>
+{% endblock %}

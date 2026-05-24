@@ -1,0 +1,182 @@
+{% extends 'base.html' %}
+{% block title %}Technical Analysis{% endblock %}
+{% block content %}
+<div class="dashboard-grid">
+    <div class="card col-span-12" style="margin-bottom: 20px;">
+        <div class="card-header">
+            <h3 class="card-title">Technical Indicators Analysis</h3>
+        </div>
+        <form id="techForm" style="display: flex; gap: 10px; margin-top: 15px;">
+            <input type="text" id="techInput" placeholder="Enter Stock Ticker (e.g. GOOGLE, APPLE, NVDA, TCS, INFY)" required style="flex: 1; padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-hover); color: var(--text-color); font-size: 16px;">
+            <button type="submit" id="techBtn" style="padding: 12px 24px; background: var(--accent-blue); color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 16px; transition: background 0.3s;" onmouseover="this.style.background='var(--accent-hover)'" onmouseout="this.style.background='var(--accent-blue)'">
+                Analyze Ticker
+            </button>
+        </form>
+        
+        <div style="margin-top: 15px;">
+            <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 8px;">Popular Tech Companies:</p>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                <button class="ticker-chip" onclick="quickAnalyze('GOOGLE')">GOOGLE</button>
+                <button class="ticker-chip" onclick="quickAnalyze('APPLE')">APPLE</button>
+                <button class="ticker-chip" onclick="quickAnalyze('MICROSOFT')">MICROSOFT</button>
+                <button class="ticker-chip" onclick="quickAnalyze('AMAZON')">AMAZON</button>
+                <button class="ticker-chip" onclick="quickAnalyze('META')">META</button>
+                <button class="ticker-chip" onclick="quickAnalyze('NVIDIA')">NVIDIA</button>
+                <button class="ticker-chip" onclick="quickAnalyze('TESLA')">TESLA</button>
+                <button class="ticker-chip" onclick="quickAnalyze('TCS')">TCS</button>
+                <button class="ticker-chip" onclick="quickAnalyze('INFY')">INFOSYS</button>
+                <button class="ticker-chip" onclick="quickAnalyze('WIPRO')">WIPRO</button>
+            </div>
+        </div>
+        <div id="techLoading" style="display: none; margin-top: 15px; color: var(--text-muted); font-size: 14px;">
+            <span class="spinner"></span> Computing moving averages and signals...
+        </div>
+        <div id="techErrorMsg" style="display: none; margin-top: 15px; color: #ef4444; font-size: 14px;"></div>
+    </div>
+
+    <div class="card col-span-12">
+        <div class="card-header">
+            <h3 class="card-title" id="techCardTitle">Technical Indicators - RELIANCE</h3>
+            <div style="display: flex; gap: 10px;">
+                <span class="trend-badge down" id="rsiBadge">RSI: 68 (Approaching Overbought)</span>
+                <span class="trend-badge up" id="macdBadge">MACD: Bullish Crossover</span>
+            </div>
+        </div>
+        <div class="chart-container" style="height: 400px;">
+            <canvas id="techChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<style>
+.spinner {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border: 3px solid rgba(255,255,255,.3);
+    border-radius: 50%;
+    border-top-color: var(--accent-blue);
+    animation: spin 1s ease-in-out infinite;
+    vertical-align: middle;
+    margin-right: 8px;
+}
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+.ticker-chip {
+    background: var(--bg-hover);
+    border: 1px solid var(--border-color);
+    color: var(--text-color);
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.ticker-chip:hover {
+    background: var(--accent-blue);
+    border-color: var(--accent-blue);
+    color: white;
+}
+</style>
+
+<script>
+    let techChartInstance = null;
+
+    function quickAnalyze(ticker) {
+        const input = document.getElementById('techInput');
+        input.value = ticker;
+        fetchAndDrawTech(ticker);
+    }
+
+    function fetchAndDrawTech(ticker) {
+        document.getElementById('techBtn').disabled = true;
+        document.getElementById('techLoading').style.display = 'block';
+        document.getElementById('techErrorMsg').style.display = 'none';
+
+        fetch(`/api/technical/${encodeURIComponent(ticker)}/`)
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('techBtn').disabled = false;
+                document.getElementById('techLoading').style.display = 'none';
+
+                if (data.error) {
+                    document.getElementById('techErrorMsg').textContent = data.error;
+                    document.getElementById('techErrorMsg').style.display = 'block';
+                    return;
+                }
+
+                // Update UI Labels
+                document.getElementById('techCardTitle').textContent = `Technical Indicators - ${data.ticker}`;
+                document.getElementById('rsiBadge').textContent = data.rsi;
+                document.getElementById('macdBadge').textContent = data.macd;
+                
+                // Color badges depending on parsed string content
+                document.getElementById('rsiBadge').className = data.rsi.includes('Overbought') ? 'trend-badge down' : 'trend-badge up';
+                document.getElementById('macdBadge').className = data.macd.includes('Bearish') ? 'trend-badge down' : 'trend-badge up';
+
+                if (techChartInstance) {
+                    techChartInstance.destroy();
+                }
+
+                const ctx = document.getElementById('techChart').getContext('2d');
+                techChartInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: data.dates,
+                        datasets: [
+                            {
+                                label: 'Close Price',
+                                data: data.prices,
+                                borderColor: '#f59e0b',
+                                borderWidth: 2,
+                                tension: 0.1,
+                                pointRadius: 0
+                            },
+                            {
+                                label: '50-Day MA',
+                                data: data.ma_50,
+                                borderColor: '#3b82f6',
+                                borderWidth: 1.5,
+                                tension: 0.4,
+                                pointRadius: 0
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { labels: { color: '#f1f5f9' } },
+                            tooltip: { mode: 'index', intersect: false }
+                        },
+                        scales: {
+                            x: { grid: { color: 'rgba(42, 49, 67, 0.5)' }, ticks: { color: '#94a3b8', maxTicksLimit: 10 } },
+                            y: { grid: { color: '#2a3143' }, ticks: { color: '#94a3b8' } }
+                        }
+                    }
+                });
+            })
+            .catch(err => {
+                document.getElementById('techBtn').disabled = false;
+                document.getElementById('techLoading').style.display = 'none';
+                document.getElementById('techErrorMsg').textContent = "Failed to load technical indicators.";
+                document.getElementById('techErrorMsg').style.display = 'block';
+                console.error(err);
+            });
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        // Fetch default layout data
+        fetchAndDrawTech('RELIANCE.NS');
+
+        document.getElementById('techForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const ticker = document.getElementById('techInput').value.trim();
+            if (ticker) {
+                fetchAndDrawTech(ticker);
+            }
+        });
+    });
+</script>
+{% endblock %}
